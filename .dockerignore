@@ -1,0 +1,12 @@
+.git
+.gitignore
+.gitmodules
+PROJECT.md
+README.md
+Dockerfile
+.dockerignore
+docker-compose*.yml
+.env
+.env.*
+database/*
+!database/production_schema.sql
