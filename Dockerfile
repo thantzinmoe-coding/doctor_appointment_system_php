@@ -7,6 +7,11 @@ RUN (command -v unzip >/dev/null 2>&1 && command -v git >/dev/null 2>&1 && [ -f 
     && (php -m | grep -q mysqli && php -m | grep -q pdo_mysql || docker-php-ext-install mysqli pdo pdo_mysql) \
     && a2enmod rewrite
 
+# mod_php requires exactly one MPM (prefork); disable event/worker to avoid
+# "AH00534: More than one MPM loaded" on Railway
+RUN rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* \
+    && a2enmod mpm_prefork
+
 # Ensure Composer is available
 RUN command -v composer >/dev/null 2>&1 || \
     (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer)
