@@ -18,6 +18,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useToast } from '../components/ToastProvider';
 import { MediaImage } from '../components/MediaImage';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { PasswordInput } from '../components/PasswordInput';
 import { TableSkeleton } from '../components/Skeleton';
 import type { AppointmentItem, Doctor, EmergencyRequest, HospitalAdminOverview } from '../types/api';
 
@@ -496,7 +497,7 @@ export function HospitalDashboardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input required placeholder="Full Name" value={docName} onChange={(e) => setDocName(e.target.value)} className="das-input" />
               <input required type="email" placeholder="Email" value={docEmail} onChange={(e) => setDocEmail(e.target.value)} className="das-input" />
-              <input required type="password" placeholder="Password" value={docPassword} onChange={(e) => setDocPassword(e.target.value)} className="das-input" />
+              <PasswordInput required placeholder="Password" value={docPassword} onChange={(e) => setDocPassword(e.target.value)} />
               <input required placeholder="Specialty (e.g. Cardiology)" value={docJobType} onChange={(e) => setDocJobType(e.target.value)} className="das-input" />
               <input required placeholder="Credentials (e.g. MBBS, MRCP)" value={docCredential} onChange={(e) => setDocCredential(e.target.value)} className="das-input" />
               <select value={docGender} onChange={(e) => setDocGender(e.target.value)} className="das-input">

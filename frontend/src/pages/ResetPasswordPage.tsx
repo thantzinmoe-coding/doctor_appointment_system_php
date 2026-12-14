@@ -4,6 +4,7 @@ import { Lock } from 'lucide-react';
 import { apiFetch } from '../lib/apiClient';
 import { useI18n } from '../i18n/I18nContext';
 import { useToast } from '../components/ToastProvider';
+import { PasswordInput } from '../components/PasswordInput';
 
 export function ResetPasswordPage() {
   const { t } = useI18n();
@@ -71,26 +72,24 @@ export function ResetPasswordPage() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-700">{t('auth_new_password')}</label>
-            <input
-              type="password"
+            <PasswordInput
               required
               minLength={8}
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="das-input"
               placeholder="Min. 8 characters"
             />
           </div>
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-700">{t('auth_confirm_password')}</label>
-            <input
-              type="password"
+            <PasswordInput
               required
               minLength={8}
+              autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
-              className="das-input"
             />
           </div>
 

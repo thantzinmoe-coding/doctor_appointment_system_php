@@ -6,6 +6,7 @@ import { translations } from '../i18n/translations';
 import { I18nProvider, useI18n } from '../i18n/I18nContext';
 import { defaultRouteForRole } from '../features/auth/AuthContext';
 import { resolveApiUrl, resolveMediaUrl } from '../lib/apiClient';
+import { PasswordInput } from '../components/PasswordInput';
 
 function I18nTestHarness() {
   const { lang, toggleLang, t } = useI18n();
@@ -67,5 +68,19 @@ describe('DAS Frontend Core', () => {
     expect(
       resolveMediaUrl('https://res.cloudinary.com/demo/image/upload/v1/das/doctors/doctor_1.jpg', base)
     ).toBe('https://res.cloudinary.com/demo/image/upload/v1/das/doctors/doctor_1.jpg');
+  });
+
+  it('toggles password input visibility via show/hide button', () => {
+    render(<PasswordInput placeholder="Enter password" />);
+    const input = screen.getByPlaceholderText('Enter password') as HTMLInputElement;
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+
+    expect(input.type).toBe('password');
+    fireEvent.click(toggle);
+    expect(input.type).toBe('text');
+    expect(screen.getByRole('button', { name: 'Hide password' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(input.type).toBe('password');
   });
 });

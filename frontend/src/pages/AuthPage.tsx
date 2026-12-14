@@ -5,6 +5,7 @@ import { ApiError, apiFetch } from '../lib/apiClient';
 import { defaultRouteForRole, useAuth } from '../features/auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { useToast } from '../components/ToastProvider';
+import { PasswordInput } from '../components/PasswordInput';
 
 export function AuthPage() {
   const { t } = useI18n();
@@ -166,19 +167,16 @@ export function AuthPage() {
                     {t('auth_forgot')}
                   </Link>
                 </div>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    name="password"
-                    autoComplete="current-password"
-                    required
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="das-input pl-10"
-                  />
-                </div>
+                <PasswordInput
+                  key="signin-password"
+                  name="password"
+                  autoComplete="current-password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="••••••••"
+                  leadingIcon={<Lock className="w-4 h-4 text-slate-400" />}
+                />
               </div>
 
               <button type="submit" disabled={loading} className="das-btn-primary w-full py-3">
@@ -228,20 +226,17 @@ export function AuthPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700">{t('auth_password')}</label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    name="new-password"
-                    autoComplete="new-password"
-                    required
-                    minLength={8}
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Min. 8 characters"
-                    className="das-input pl-10"
-                  />
-                </div>
+                <PasswordInput
+                  key="signup-password"
+                  name="new-password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  placeholder="Min. 8 characters"
+                  leadingIcon={<Lock className="w-4 h-4 text-slate-400" />}
+                />
               </div>
 
               <button type="submit" disabled={loading} className="das-btn-primary w-full py-3">

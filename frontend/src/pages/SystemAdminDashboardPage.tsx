@@ -7,6 +7,7 @@ import { useToast } from '../components/ToastProvider';
 import { MediaImage } from '../components/MediaImage';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { TableSkeleton } from '../components/Skeleton';
+import { PasswordInput } from '../components/PasswordInput';
 import type { Doctor, Hospital, SystemAdminOverview } from '../types/api';
 
 type AdminTab = 'hospitals' | 'doctors' | 'admins' | 'emergencies';
@@ -382,13 +383,11 @@ export function SystemAdminDashboardPage() {
             onChange={(e) => setAdmEmail(e.target.value)}
             className="das-input"
           />
-          <input
+          <PasswordInput
             required
-            type="password"
             placeholder="Password"
             value={admPass}
             onChange={(e) => setAdmPass(e.target.value)}
-            className="das-input"
           />
           <select
             value={admRole}
