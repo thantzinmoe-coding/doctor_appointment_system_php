@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Myanmar', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+    line-height: 1.6;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+}
+
+@layer components {
+  .das-card {
+    @apply bg-white border border-slate-200 rounded-2xl shadow-sm transition-all duration-200;
+  }
+
+  .das-card-hover {
+    @apply das-card hover:shadow-clinical hover:-translate-y-0.5;
+  }
+
+  .das-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-teal-600 hover:bg-teal-700 active:scale-[0.99] transition-all disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .das-btn-outline {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .das-btn-danger {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-red-600 hover:bg-red-700 transition-all disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .das-input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition;
+  }
+
+  .das-badge-teal {
+    @apply inline-flex items-center gap-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 px-2.5 py-0.5 text-xs font-semibold;
+  }
+
+  .das-badge-slate {
+    @apply inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-700 px-2.5 py-0.5 text-xs font-semibold;
+  }
+}

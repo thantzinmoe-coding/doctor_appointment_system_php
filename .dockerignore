@@ -8,5 +8,7 @@ Dockerfile
 docker-compose*.yml
 .env
 .env.*
+frontend/node_modules
+frontend/dist
 database/*
 !database/production_schema.sql

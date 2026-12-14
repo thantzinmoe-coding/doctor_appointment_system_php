@@ -1,0 +1,61 @@
+deptrac:
+  paths:
+    - ./src
+
+  layers:
+    - name: SharedDomain
+      collectors:
+        - type: classLike
+          value: ^App\\Shared\\Domain\\.*
+    - name: SharedApplication
+      collectors:
+        - type: classLike
+          value: ^App\\Shared\\Application\\.*
+    - name: SharedInfrastructure
+      collectors:
+        - type: classLike
+          value: ^App\\Shared\\Infrastructure\\.*
+
+    - name: Domain
+      collectors:
+        - type: classLike
+          value: ^App\\(Chat|Notification|Directory|Emergency|Identity|Appointment)\\Domain\\.*
+    - name: Application
+      collectors:
+        - type: classLike
+          value: ^App\\(Chat|Notification|Directory|Emergency|Identity|Appointment|Backoffice)\\Application\\.*
+    - name: Infrastructure
+      collectors:
+        - type: classLike
+          value: ^App\\(Chat|Notification|Directory|Emergency|Identity|Appointment|Backoffice)\\Infrastructure\\.*
+    - name: Presentation
+      collectors:
+        - type: classLike
+          value: ^App\\(Chat|Notification|Directory|Emergency|Identity|Appointment|Backoffice)\\Presentation\\.*
+
+  ruleset:
+    SharedDomain: []
+    SharedApplication:
+      - SharedDomain
+    SharedInfrastructure:
+      - SharedDomain
+      - SharedApplication
+    Domain:
+      - SharedDomain
+    Application:
+      - Domain
+      - SharedDomain
+      - SharedApplication
+    Infrastructure:
+      - Domain
+      - Application
+      - SharedDomain
+      - SharedApplication
+      - SharedInfrastructure
+      - Presentation
+    Presentation:
+      - Domain
+      - Application
+      - SharedDomain
+      - SharedApplication
+      - SharedInfrastructure

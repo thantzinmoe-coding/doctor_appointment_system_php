@@ -1,25 +1,26 @@
-name: web-project
+name: das-healthcare
 
 services:
   db:
-    image: mysql:8.4
-    container_name: das-mysql
+    image: postgres:16-alpine
+    container_name: das-postgres
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASS:-das_root_pass}
-      MYSQL_DATABASE: ${DB_NAME:-project}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS:-das_root_pass}
+      POSTGRES_DB: ${DB_NAME:-project}
     ports:
-      - "${DB_PORT:-3307}:3306"
+      - "${DB_PORT:-5432}:5432"
     volumes:
-      - das_mysql_data:/var/lib/mysql
-      - ./database/project(1).sql:/docker-entrypoint-initdb.d/01-project.sql:ro
-      - ./docker/mysql-init/02-chat-db.sql:/docker-entrypoint-initdb.d/02-chat-db.sql:ro
+      - das_postgres_data:/var/lib/postgresql/data
+      - ./database/production_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/local_seed_postgres.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 20
-      start_period: 20s
+      start_period: 10s
 
   redis:
     image: redis:7-alpine
@@ -36,12 +37,13 @@ services:
       timeout: 3s
       retries: 10
 
-  web:
+  backend:
     build:
       context: .
       dockerfile: Dockerfile
-    image: doctor-appointment-system:latest
-    container_name: das-web
+      target: backend-runtime
+    image: das-backend:latest
+    container_name: das-backend
     restart: unless-stopped
     depends_on:
       db:
@@ -51,12 +53,17 @@ services:
     ports:
       - "${APP_PORT:-8080}:80"
     environment:
+      APP_ENV: ${APP_ENV:-local}
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-Lax}
+      JWT_SECRET: ${JWT_SECRET:-change-this-dev-secret-in-production-min-32-chars}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-900}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-604800}
       DB_HOST: db
-      DB_PORT: 3306
-      DB_USER: root
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
       DB_PASS: ${DB_PASS:-das_root_pass}
       DB_NAME: ${DB_NAME:-project}
-      CHAT_DB_NAME: ${CHAT_DB_NAME:-chat_db}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
@@ -75,9 +82,28 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
     volumes:
-      - das_uploads:/var/www/das/public/uploads
+      - ./backend:/var/www/das/backend
+      - das_uploads:/var/www/das/backend/public/uploads
+
+  frontend:
+    image: node:22-alpine
+    container_name: das-frontend
+    restart: unless-stopped
+    working_dir: /app/frontend
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+      VITE_API_PROXY_TARGET: http://backend:80
+    volumes:
+      - ./frontend:/app/frontend
+      - das_frontend_node_modules:/app/frontend/node_modules
+    command: ["sh", "-c", "npm install && npm run dev -- --host 0.0.0.0 --port 5173"]
 
 volumes:
-  das_mysql_data:
+  das_postgres_data:
   das_redis_data:
   das_uploads:
+  das_frontend_node_modules:

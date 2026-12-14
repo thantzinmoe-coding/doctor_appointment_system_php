@@ -1,5 +1,12 @@
+# Doctors Reference Catalog
+
+All `71` doctors (`doctor_id` `65`–`135`) and their weekly hospital availability schedules (`doctor_hospital`) are seeded in both **local Docker MySQL** (`database/project(1).sql`) and **Aiven production** (`scripts/seed-production.php`).
+
+- **Doctor Portal Login:** Sign in at `/DAS/login` -> redirects to `/DAS/doctor-dashboard` (manage upcoming appointments, mark consultations complete into `patients` history, and update profile photo via `/DAS/doctor/upload-profile-image`).
+- **Doctor Profile Images:** Served from `/DAS/uploads/*` locally and from Cloudinary (`das/doctors/doctor_<id>.jpg`) in production.
+
 | Doctor ID | Name | Login Email | Specialty |
-| --- | --- | --- | --- |
+| :---: | :--- | :--- | :--- |
 | 65 | ဒေါက်တာ ထွန်းမြင့် | `htunmyint-doctor@gmail.com` | အထွေထွေရောဂါကု |
 | 66 | ဒေါက်တာ ကိုကို | `koko-doctor@gmail.com` | နှလုံးဆရာဝန် |
 | 67 | ဒေါက်တာ မိုးဇင် | `moezin-doctor@gmail.com` | အရိုးအကြောဆရာဝန် |
