@@ -25,6 +25,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
+  register: (username: string, email: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
   applyAuthResponse: (accessToken: string, user: AuthUser) => void;
   updateUser: (patch: Partial<AuthUser>, nextToken?: string) => void;
@@ -122,6 +123,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applyAuthResponse, queryClient]
   );
 
+  const register = useCallback(
+    async (username: string, email: string, password: string): Promise<AuthUser> => {
+      const data = await apiFetch<AuthResponse>('/api/auth/register', {
+        method: 'POST',
+        body: { username, email, password },
+        skipAuth: true,
+      });
+      queryClient.clear();
+      applyAuthResponse(data.accessToken, data.user);
+      return data.user;
+    },
+    [applyAuthResponse, queryClient]
+  );
+
   const logout = useCallback(async () => {
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
@@ -142,6 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: user !== null && accessToken !== null,
         isLoading,
         login,
+        register,
         logout,
         applyAuthResponse,
         updateUser,

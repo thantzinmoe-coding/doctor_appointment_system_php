@@ -9,8 +9,7 @@ final class RegisterPatientCommand
     public function __construct(
         public readonly string $username,
         public readonly string $email,
-        public readonly string $password,
-        public readonly int $otp
+        public readonly string $password
     ) {
     }
 }

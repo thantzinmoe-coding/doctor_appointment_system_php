@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Lock, Mail, User, Stethoscope } from 'lucide-react';
-import { ApiError, apiFetch } from '../lib/apiClient';
 import { defaultRouteForRole, useAuth } from '../features/auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { useToast } from '../components/ToastProvider';
@@ -9,7 +8,7 @@ import { PasswordInput } from '../components/PasswordInput';
 
 export function AuthPage() {
   const { t } = useI18n();
-  const { login } = useAuth();
+  const { login, register } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -41,11 +40,6 @@ export function AuthPage() {
         navigate(defaultRouteForRole(user.role), { replace: true });
       }
     } catch (err) {
-      if (err instanceof ApiError && err.status === 403 && err.data?.status === 'verify') {
-        notify('Please verify your account first.', 'warning');
-        navigate(`/verify?email=${encodeURIComponent(loginEmail.trim())}&content=register`);
-        return;
-      }
       setErrorMsg(err instanceof Error ? err.message : 'Sign in failed.');
     } finally {
       setLoading(false);
@@ -57,20 +51,13 @@ export function AuthPage() {
     setErrorMsg('');
     setLoading(true);
     try {
-      const res = await apiFetch<{ status: string; message: string; email: string }>(
-        '/api/auth/register',
-        {
-          method: 'POST',
-          body: {
-            username: username.trim(),
-            email: regEmail.trim(),
-            password: regPassword,
-          },
-          skipAuth: true,
-        }
-      );
-      notify(res.message || 'Verification code sent to your email!', 'success');
-      navigate(`/verify?email=${encodeURIComponent(res.email || regEmail.trim())}&content=register`);
+      const user = await register(username.trim(), regEmail.trim(), regPassword);
+      notify(`Welcome, ${user.name}! Account created successfully.`, 'success');
+      if (user.role === 'user' && redirectFrom) {
+        navigate(redirectFrom, { replace: true });
+      } else {
+        navigate(defaultRouteForRole(user.role), { replace: true });
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Registration failed.');
     } finally {

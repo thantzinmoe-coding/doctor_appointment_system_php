@@ -28,15 +28,6 @@ final class LoginController
         /** @var AuthResultDto $result */
         $result = $this->commands->dispatch(new AuthenticateCommand($email, $password));
 
-        if ($result->status === 'verify') {
-            JsonResponse::send([
-                'status' => 'verify',
-                'message' => $result->message,
-                'email' => $email,
-            ], 403);
-            return;
-        }
-
         if ($result->status === 'error' || $result->role === null || $result->actorId === null || $result->email === null) {
             JsonResponse::error($result->message !== '' ? $result->message : 'Invalid credentials.', 401);
             return;

@@ -10,7 +10,6 @@ use App\Notification\Infrastructure\Mail\PhpMailerMailer;
 use App\Notification\Infrastructure\Provider\NotificationServiceProvider;
 use App\Shared\Application\Bus\EventBusInterface;
 use App\Shared\Domain\Event\AppointmentBookedEvent;
-use App\Shared\Domain\Event\OtpIssuedEvent;
 use App\Shared\Domain\Event\PatientRegisteredEvent;
 use App\Shared\Infrastructure\Http\Kernel;
 use RuntimeException;
@@ -49,12 +48,6 @@ final class NotificationModuleTest
         /** @var EventBusInterface $events */
         $events = $container->get(EventBusInterface::class);
 
-        $otpEvent = new OtpIssuedEvent('patient@example.com', 654321);
-        $events->dispatch($otpEvent);
-        if (!$otpEvent->emailSent) {
-            throw new RuntimeException('Expected OtpIssuedEvent::emailSent to be true');
-        }
-
         $events->dispatch(new PatientRegisteredEvent('patient@example.com'));
 
         $apptEvent = new AppointmentBookedEvent(
@@ -70,17 +63,14 @@ final class NotificationModuleTest
         );
         $events->dispatch($apptEvent);
 
-        if (count($sent) !== 3) {
-            throw new RuntimeException('Expected 3 emails sent');
+        if (count($sent) !== 2) {
+            throw new RuntimeException('Expected 2 emails sent');
         }
-        if (!str_contains($sent[0]['body'], '654321')) {
-            throw new RuntimeException('OTP template substitution failed');
-        }
-        if ($sent[1]['subject'] !== 'Registration') {
+        if ($sent[0]['subject'] !== 'Registration') {
             throw new RuntimeException('Unexpected registration email subject');
         }
-        if (!str_contains($sent[2]['body'], 'Dr. Smith') || !str_contains($sent[2]['body'], 'John Doe')) {
-            throw new RuntimeException('Appointment confirmation template substitution failed');
+        if ($sent[1]['subject'] !== 'Appointment Confirmation - Doctor Appointment System' || !str_contains($sent[1]['body'], 'Dr. Smith') || !str_contains($sent[1]['body'], 'John Doe')) {
+            throw new RuntimeException('Appointment confirmation email validation failed');
         }
 
         // Verify Brevo API mailer payload formatting & configuration checks
@@ -93,13 +83,13 @@ final class NotificationModuleTest
         if (!$brevo->isConfigured()) {
             throw new RuntimeException('Configured BrevoApiMailer must report isConfigured() === true');
         }
-        $payload = $brevo->buildPayload(' patient@example.com ', 'OTP Code', '<p>123456</p>');
+        $payload = $brevo->buildPayload(' patient@example.com ', 'Appointment Confirmation', '<p>Confirmed</p>');
         if (
             ($payload['sender']['email'] ?? '') !== 'noreply@das.example'
             || ($payload['sender']['name'] ?? '') !== 'DAS Clinic'
             || ($payload['to'][0]['email'] ?? '') !== 'patient@example.com'
-            || ($payload['subject'] ?? '') !== 'OTP Code'
-            || ($payload['htmlContent'] ?? '') !== '<p>123456</p>'
+            || ($payload['subject'] ?? '') !== 'Appointment Confirmation'
+            || ($payload['htmlContent'] ?? '') !== '<p>Confirmed</p>'
         ) {
             throw new RuntimeException('BrevoApiMailer::buildPayload() produced unexpected structure');
         }
@@ -127,6 +117,6 @@ final class NotificationModuleTest
             putenv($prevBrevoSender === false ? 'BREVO_SENDER_EMAIL' : 'BREVO_SENDER_EMAIL=' . $prevBrevoSender);
         }
 
-        return 8;
+        return 7;
     }
 }

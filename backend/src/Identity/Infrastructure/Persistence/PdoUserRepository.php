@@ -17,7 +17,7 @@ final class PdoUserRepository implements UserRepositoryInterface
 
     public function findById(int $userId): ?User
     {
-        $stmt = $this->pdo->prepare('SELECT userid, username, email, password, otp, status, date, profile_image FROM users WHERE userid = :id LIMIT 1');
+        $stmt = $this->pdo->prepare('SELECT userid, username, email, password, status, date, profile_image FROM users WHERE userid = :id LIMIT 1');
         $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -26,23 +26,22 @@ final class PdoUserRepository implements UserRepositoryInterface
 
     public function findByEmail(string $email): ?User
     {
-        $stmt = $this->pdo->prepare('SELECT userid, username, email, password, otp, status, date, profile_image FROM users WHERE LOWER(email) = LOWER(:email) LIMIT 1');
+        $stmt = $this->pdo->prepare('SELECT userid, username, email, password, status, date, profile_image FROM users WHERE LOWER(email) = LOWER(:email) LIMIT 1');
         $stmt->bindValue(':email', $email, PDO::PARAM_STR);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row !== false ? $this->hydrate($row) : null;
     }
 
-    public function create(string $username, string $email, string $passwordHash, int $otp, string $status): ?int
+    public function create(string $username, string $email, string $passwordHash, string $status = 'verified'): ?int
     {
         $stmt = $this->pdo->prepare(
-            'INSERT INTO users (username, email, password, otp, status) VALUES (:username, :email, :password, :otp, :status) RETURNING userid'
+            'INSERT INTO users (username, email, password, otp, status) VALUES (:username, :email, :password, 0, :status) RETURNING userid'
         );
         $ok = $stmt->execute([
             ':username' => $username,
             ':email' => $email,
             ':password' => $passwordHash,
-            ':otp' => $otp,
             ':status' => $status,
         ]);
 
@@ -52,26 +51,6 @@ final class PdoUserRepository implements UserRepositoryInterface
 
         $newId = $stmt->fetchColumn();
         return $newId !== false ? (int) $newId : null;
-    }
-
-    public function markVerified(string $email): bool
-    {
-        $stmt = $this->pdo->prepare("UPDATE users SET otp = 0, status = 'verified' WHERE LOWER(email) = LOWER(:email)");
-        return $stmt->execute([':email' => $email]);
-    }
-
-    public function updateOtp(string $email, int $otp): bool
-    {
-        $stmt = $this->pdo->prepare('UPDATE users SET otp = :otp WHERE LOWER(email) = LOWER(:email)');
-        $stmt->execute([':otp' => $otp, ':email' => $email]);
-        return $stmt->rowCount() > 0;
-    }
-
-    public function setForgetPasswordOtp(string $email, int $otp): bool
-    {
-        $stmt = $this->pdo->prepare("UPDATE users SET otp = :otp, status = 'unverified' WHERE LOWER(email) = LOWER(:email)");
-        $stmt->execute([':otp' => $otp, ':email' => $email]);
-        return $stmt->rowCount() > 0;
     }
 
     public function resetPassword(string $email, string $passwordHash): bool
@@ -110,7 +89,6 @@ final class PdoUserRepository implements UserRepositoryInterface
             (string) ($row['username'] ?? ''),
             (string) ($row['email'] ?? ''),
             (string) ($row['password'] ?? ''),
-            (int) ($row['otp'] ?? 0),
             (string) ($row['status'] ?? ''),
             isset($row['date']) ? (string) $row['date'] : null,
             isset($row['profile_image']) ? (string) $row['profile_image'] : null

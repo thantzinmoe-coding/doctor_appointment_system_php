@@ -12,13 +12,7 @@ interface UserRepositoryInterface
 
     public function findByEmail(string $email): ?User;
 
-    public function create(string $username, string $email, string $passwordHash, int $otp, string $status): ?int;
-
-    public function markVerified(string $email): bool;
-
-    public function updateOtp(string $email, int $otp): bool;
-
-    public function setForgetPasswordOtp(string $email, int $otp): bool;
+    public function create(string $username, string $email, string $passwordHash, string $status = 'verified'): ?int;
 
     public function resetPassword(string $email, string $passwordHash): bool;
 

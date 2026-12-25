@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Notification\Infrastructure\Provider;
 
 use App\Notification\Application\EventListener\SendConfirmationOnAppointmentBooked;
-use App\Notification\Application\EventListener\SendOtpEmailOnOtpIssued;
 use App\Notification\Application\EventListener\SendWelcomeEmailOnPatientRegistered;
 use App\Notification\Domain\Service\EmailTemplateRendererInterface;
 use App\Notification\Domain\Service\MailerInterface;
@@ -16,7 +15,6 @@ use App\Shared\Application\Bus\CommandBusInterface;
 use App\Shared\Application\Bus\EventBusInterface;
 use App\Shared\Application\Bus\QueryBusInterface;
 use App\Shared\Domain\Event\AppointmentBookedEvent;
-use App\Shared\Domain\Event\OtpIssuedEvent;
 use App\Shared\Domain\Event\PatientRegisteredEvent;
 use App\Shared\Infrastructure\Container\Container;
 use App\Shared\Infrastructure\Http\Router;
@@ -46,14 +44,6 @@ final class NotificationServiceProvider implements ServiceProviderInterface
         QueryBusInterface $queries,
         EventBusInterface $events
     ): void {
-        $events->subscribe(
-            OtpIssuedEvent::class,
-            static fn (OtpIssuedEvent $event) => (new SendOtpEmailOnOtpIssued(
-                $container->get(EmailTemplateRendererInterface::class),
-                $container->get(MailerInterface::class)
-            ))($event)
-        );
-
         $events->subscribe(
             PatientRegisteredEvent::class,
             static fn (PatientRegisteredEvent $event) => (new SendWelcomeEmailOnPatientRegistered(

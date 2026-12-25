@@ -31,7 +31,7 @@ final class SendConfirmationOnAppointmentBooked
 
         $event->emailSent = $this->mailer->send(
             $event->patientEmail,
-            'Your OTP for Doctor Appointment System',
+            'Appointment Confirmation - Doctor Appointment System',
             $body
         );
     }

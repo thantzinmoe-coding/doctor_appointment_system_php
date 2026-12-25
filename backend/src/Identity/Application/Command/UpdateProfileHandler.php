@@ -7,7 +7,6 @@ namespace App\Identity\Application\Command;
 use App\Directory\Application\Query\LookupDoctorCredentialsByEmailQuery;
 use App\Identity\Domain\Repository\AdminRepositoryInterface;
 use App\Identity\Domain\Repository\UserRepositoryInterface;
-use App\Identity\Domain\Service\OtpStoreInterface;
 use App\Shared\Application\Bus\EventBusInterface;
 use App\Shared\Application\Bus\QueryBusInterface;
 use App\Shared\Domain\Event\UserEmailChangedEvent;
@@ -18,7 +17,6 @@ final class UpdateProfileHandler
         private readonly UserRepositoryInterface $users,
         private readonly AdminRepositoryInterface $admins,
         private readonly QueryBusInterface $queries,
-        private readonly OtpStoreInterface $otpStore,
         private readonly EventBusInterface $events
     ) {
     }
@@ -43,22 +41,10 @@ final class UpdateProfileHandler
             return ['status' => 'error', 'message' => 'Account not found.'];
         }
 
-        if (!$currentUser->isVerified()) {
-            return ['status' => 'error', 'message' => 'Only verified accounts can edit profile details.'];
-        }
-
         $currentEmail = $currentUser->email();
         $emailChanged = strtolower($validEmail) !== strtolower($currentEmail);
 
         if ($emailChanged) {
-            $verifiedEmail = $this->otpStore->getVerifiedEmailChange($command->userId);
-            if ($verifiedEmail === null || strtolower(trim($verifiedEmail)) !== strtolower($validEmail)) {
-                return [
-                    'status' => 'error',
-                    'message' => 'Only a verified email address can be saved. Please verify your new email with the OTP code first.',
-                ];
-            }
-
             $existingUser = $this->users->findByEmail($validEmail);
             if ($existingUser !== null && $existingUser->userId() !== $command->userId) {
                 return ['status' => 'error', 'message' => 'This email address is already registered to another account.'];
@@ -76,7 +62,6 @@ final class UpdateProfileHandler
         $targetEmail = $emailChanged ? $validEmail : $currentEmail;
         if ($this->users->updateProfile($command->userId, $username, $targetEmail)) {
             if ($emailChanged) {
-                $this->otpStore->clearVerifiedEmailChange($command->userId);
                 $this->events->dispatch(new UserEmailChangedEvent($currentEmail, $targetEmail));
             }
 

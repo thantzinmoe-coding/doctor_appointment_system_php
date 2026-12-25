@@ -66,6 +66,7 @@ export function ResetPasswordPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
               className="das-input"
             />
           </div>

@@ -30,9 +30,6 @@ final class AuthenticateHandler
         // 1. Check patients/users table
         $user = $this->users->findByEmail($validEmail);
         if ($user !== null) {
-            if (!$user->isVerified()) {
-                return new AuthResultDto('verify', 'Please verify your account first');
-            }
             if (password_verify($command->password, $user->passwordHash())) {
                 return new AuthResultDto('user', 'Login successful', $user->userId(), $validEmail, 'user');
             }

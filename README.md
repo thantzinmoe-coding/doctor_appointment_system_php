@@ -13,7 +13,7 @@ Built with **PHP 8.2** as a **Modular Monolith** following **Domain-Driven Desig
 | **Runtime & Web** | PHP 8.2 + Apache 2.4 (`mpm_prefork`, `mod_rewrite`) | Railway Docker container (`docker/entrypoint.sh` dynamic `$PORT`) |
 | **Architecture** | 7 Bounded Contexts + `Shared` Kernel under `src/` | Enforced by `ArchitectureTest` & `deptrac.yaml` |
 | **Primary Database** | MySQL 8.4 (`project` + `chat_db`) via PDO | **Aiven Managed MySQL 8** (single InnoDB DB + TLS) |
-| **OTP Store** | Redis 7 (`das-redis`) via zero-dep RESP2 `RedisClient` | **Redis Cloud** (`redis://` / `rediss://` TLS + ACL) |
+| **Session & Token Store** | Redis 7 (`das-redis`) via zero-dep RESP2 `RedisClient` | **Redis Cloud** (`redis://` / `rediss://` TLS + ACL) |
 | **Media Storage** | Local `public/uploads/` volume (`das_uploads`) | **Cloudinary** (`das/doctors`, `das/hospitals`, `das/users`) |
 | **Transactional Email** | PHPMailer SMTP (`PhpMailerMailer`) | **Brevo v3 REST API** over HTTPS `443` (`BrevoApiMailer`) |
 | **Frontend** | Bootstrap 5, `das-design-system.css`, jQuery, `das-ui.js` (EN/MY i18n) | Same assets served from `/DAS/assets/*` |
@@ -22,12 +22,12 @@ Built with **PHP 8.2** as a **Modular Monolith** following **Domain-Driven Desig
 
 ## Bounded Contexts (`src/`)
 
-- **`Identity`** — Patient registration, multi-role login (`user`, `doctor`, `hospital`, `system`), Redis-backed SHA-256 OTP flows (registration, resend, forgot/reset password, verified-email-only profile editing), profile avatar upload, admin creation. Owns `users` and `admins`.
+- **`Identity`** — Patient registration (with immediate sign-in), multi-role login (`user`, `doctor`, `hospital`, `system`), direct password reset, profile editing & avatar upload, admin creation. Owns `users` and `admins`.
 - **`Directory`** — Hospital & doctor catalogs, search/filtering, weekly `doctor_hospital` availability schedules, doctor/hospital profile photo uploads. Owns `hospitals`, `doctors`, and `doctor_hospital`.
 - **`Appointment`** — Doctor & hospital appointment booking, real-time token calculation, rescheduling, cancellation, doctor consultation completion (`booking` -> `patients` history), and cross-module email sync on `UserEmailChangedEvent`. Owns `booking` and `patients`.
 - **`Emergency`** — Emergency intake form with browser geolocation and hospital emergency capability checks. Owns `emergency_requests`.
 - **`Chat`** — Live community/support chat widget and message feed. Owns `messages`.
-- **`Notification`** — Domain event listeners (`OtpIssuedEvent`, `PatientRegisteredEvent`, `AppointmentBookedEvent`) rendering HTML email templates via Brevo REST API or SMTP.
+- **`Notification`** — Domain event listeners (`PatientRegisteredEvent`, `AppointmentBookedEvent`) rendering HTML email templates via Brevo REST API or SMTP.
 - **`Backoffice`** — Landing page (`/DAS/Home`), Hospital Admin dashboard, System Admin console, and `/DAS/health` readiness endpoint (orchestrates modules strictly via `QueryBus` and `CommandBus`, with no `Domain` layer).
 - **`Shared`** — DI `Container`, `Router`, in-memory `CommandBus`/`QueryBus`/`EventBus`, `PdoConnectionFactory`, `RedisClient`, `CloudinaryClient`, `SessionAuthContext`, and `MediaUrl`.
 
@@ -82,7 +82,7 @@ This verifies:
 
 ## Documentation Index
 
-- [PROJECT.md](./PROJECT.md) — Detailed system specification, routes, database schema, Redis OTP keys, and deployment guide
+- [PROJECT.md](./PROJECT.md) — Detailed system specification, routes, database schema, and deployment guide
 - [Folder-Structure.md](./Folder-Structure.md) — Workspace layout, module anatomy, and enforced architectural rules
 - [admin-lists.md](./admin-lists.md) — Seeded System Admin reference accounts
 - [hospital-lists.md](./hospital-lists.md) — Seeded Hospitals & Hospital Admin reference accounts (`32` hospitals)

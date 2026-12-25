@@ -10,8 +10,6 @@ import { HomePage } from './pages/HomePage';
 import { FindDoctorPage } from './pages/FindDoctorPage';
 import { FindHospitalPage } from './pages/FindHospitalPage';
 import { AuthPage } from './pages/AuthPage';
-import { VerifyOtpPage } from './pages/VerifyOtpPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { BookDoctorPage } from './pages/BookDoctorPage';
 import { BookHospitalPage } from './pages/BookHospitalPage';
@@ -57,18 +55,10 @@ export function App() {
                       }
                     />
                     <Route
-                      path="/verify"
-                      element={
-                        <GuestOnlyRoute>
-                          <VerifyOtpPage />
-                        </GuestOnlyRoute>
-                      }
-                    />
-                    <Route
                       path="/forgot-password"
                       element={
                         <GuestOnlyRoute>
-                          <ForgotPasswordPage />
+                          <ResetPasswordPage />
                         </GuestOnlyRoute>
                       }
                     />

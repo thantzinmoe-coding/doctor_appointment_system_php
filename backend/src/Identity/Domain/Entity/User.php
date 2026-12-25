@@ -11,7 +11,6 @@ final class User
         private readonly string $username,
         private readonly string $email,
         private readonly string $passwordHash,
-        private readonly int $otp,
         private readonly string $status,
         private readonly ?string $date = null,
         private readonly ?string $profileImage = null
@@ -36,11 +35,6 @@ final class User
     public function passwordHash(): string
     {
         return $this->passwordHash;
-    }
-
-    public function otp(): int
-    {
-        return $this->otp;
     }
 
     public function status(): string

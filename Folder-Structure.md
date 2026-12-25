@@ -31,7 +31,7 @@ Doctor_appointment_system/
 │   ├── Chat/                            # Community/support live chat (`messages`)
 │   ├── Directory/                       # Hospitals, doctors & schedules (`hospitals`, `doctors`, `doctor_hospital`)
 │   ├── Emergency/                       # Emergency intake & hospital alerts (`emergency_requests`)
-│   ├── Identity/                        # Auth, Redis OTPs, profile, admins (`users`, `admins`, `das:otp:*`)
+│   ├── Identity/                        # Auth, JWT refresh store, profile, admins (`users`, `admins`, `das:refresh:*`)
 │   ├── Notification/                    # Event-driven email rendering & delivery (Brevo REST API / PHPMailer SMTP)
 │   └── Shared/                          # Cross-cutting kernel (Buses, Container, Router, PDO, Redis, Cloudinary)
 │
@@ -87,7 +87,7 @@ src/<Module>/
 │   ├── Entity/                          # Domain entities
 │   ├── ValueObject/                     # Typed value objects
 │   ├── Repository/                      # Repository interfaces (Ports)
-│   └── Service/                         # Domain service ports (e.g., OtpStoreInterface, MailerInterface)
+│   └── Service/                         # Domain service ports (e.g., RefreshTokenStoreInterface, MailerInterface)
 ├── Application/                         # Use-case orchestration
 │   ├── Command/                         # Write Commands + Handlers
 │   ├── Query/                           # Read Queries + Handlers
@@ -96,7 +96,7 @@ src/<Module>/
 │   └── EventListener/                   # Domain event subscribers (e.g., SyncUserEmailHandler)
 ├── Infrastructure/                      # Technical adapters
 │   ├── Persistence/                     # PDO repositories (strictly scoped to the module's owned tables)
-│   ├── Cache/                           # Redis adapters (e.g., RedisOtpStore)
+│   ├── Cache/                           # Redis adapters (e.g., RedisRefreshTokenStore)
 │   ├── Storage/                         # Cloudinary & local filesystem adapters
 │   ├── Mail/ | Template/                # BrevoApiMailer, PhpMailerMailer, HTML email templates
 │   └── Provider/                        # <Module>ServiceProvider (DI bindings, bus handlers, HTTP routes)

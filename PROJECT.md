@@ -11,7 +11,7 @@ DAS Healthcare is a full-stack PHP 8.2 healthcare appointment and hospital manag
 | **Language & Runtime** | PHP `8.2` (`declare(strict_types=1)`, PSR-4 autoloading via Composer) |
 | **Web Server** | Apache `2.4` (`mpm_prefork`, `mod_rewrite`, isolated `/var/www/das/public` webroot, dynamic `$PORT`) |
 | **Database** | MySQL `8.4` locally / **Aiven Managed MySQL 8** in production (`PDO`, `InnoDB`, `utf8mb4_unicode_ci`, TLS) |
-| **OTP & Rate-Limit Store** | Redis `7` locally / **Redis Cloud** in production (zero-dependency RESP2 `RedisClient` supporting TCP, `rediss://` TLS + SNI, and Redis 6+ ACL `AUTH`) |
+| **Token & Cache Store** | Redis `7` locally / **Redis Cloud** in production (zero-dependency RESP2 `RedisClient` supporting TCP, `rediss://` TLS + SNI, and Redis 6+ ACL `AUTH`) |
 | **Image Storage** | **Cloudinary** signed HTTPS REST uploader (`das/doctors`, `das/hospitals`, `das/users`) with automatic fallback to local `public/uploads/` |
 | **Email Delivery** | **Brevo Transactional Email REST API** (`POST https://api.brevo.com/v3/smtp/email` over port `443`) with automatic fallback to **PHPMailer `^6.9`** SMTP locally |
 | **Frontend** | Server-rendered PHP views, Bootstrap 5, custom design system (`das-design-system.css`), jQuery (`jquery.min.js`), Notiflix, bilingual English/Myanmar i18n (`das-ui.js`) |
@@ -25,12 +25,12 @@ Each module lives under `src/<Module>/` and communicates across boundaries exclu
 
 | Module | Owned MySQL Tables / Stores | Responsibilities |
 | :--- | :--- | :--- |
-| **`Identity`** | `users`, `admins` + Redis `das:otp:*` | Patient registration, multi-role authentication, Redis OTP issuance/verification, password reset, verified-email-only profile updates, user avatar uploads, admin creation |
+| **`Identity`** | `users`, `admins` + Redis `das:refresh:*` | Patient registration (immediate JWT sign-in), multi-role authentication, direct password reset, profile updates, user avatar uploads, admin creation |
 | **`Directory`** | `hospitals`, `doctors`, `doctor_hospital` | Hospital & doctor catalogs, search & specialty/gender/location filters, doctor weekly availability slots, doctor & hospital profile photo uploads |
 | **`Appointment`** | `booking`, `patients` | Booking by doctor or hospital, per-slot token generation, reschedule & cancel flows, doctor appointment completion (`booking` -> `patients`), email cascading on `UserEmailChangedEvent` |
 | **`Emergency`** | `emergency_requests` | Emergency assistance intake (symptoms, township/street, GPS coordinates) routed to emergency-enabled hospitals |
 | **`Chat`** | `messages` | Real-time polling chat box for community/patient support (uses unified single DB in production or `chat_db` locally) |
-| **`Notification`** | *(Stateless)* | Subscribes to `OtpIssuedEvent`, `PatientRegisteredEvent`, and `AppointmentBookedEvent`; renders HTML templates and dispatches via Brevo API or SMTP |
+| **`Notification`** | *(Stateless)* | Subscribes to `PatientRegisteredEvent` and `AppointmentBookedEvent`; renders HTML templates and dispatches via Brevo API or SMTP |
 | **`Backoffice`** | *(None — orchestrator only)* | Home page (`/DAS/Home`), Hospital Admin dashboard, System Admin console, and `/DAS/health` liveness/dependency probe |
 | **`Shared`** | *(Infrastructure kernel)* | DI `Container`, `Router`, in-memory buses, `PdoConnectionFactory`, `RedisClient`, `CloudinaryClient`, `SessionAuthContext`, `MediaUrl`, and `404.php` |
 
@@ -38,12 +38,9 @@ Each module lives under `src/<Module>/` and communicates across boundaries exclu
 
 ## Core Features & Security Workflows
 
-1. **Redis-Backed OTP Verification (`RedisOtpStore`):**
-   - All 4 OTP workflows (**patient registration**, **OTP resend**, **forgot/reset password**, and **profile email change**) store SHA-256 hashes in Redis (`das:otp:*`) rather than MySQL or PHP sessions.
-   - Enforces strict TTL expiration (`300s`–`600s`) and automatic deletion after **5 failed attempts** to prevent brute-force guessing.
-2. **Verified-Email-Only Profile Editing:**
-   - Changing a patient's email on `/DAS/profile` requires requesting an inline OTP to the new address (`/DAS/api/profile/send-email-otp`) and verifying it (`/DAS/api/profile/verify-email-otp`) before `UpdateProfileHandler` accepts the change.
-   - Once updated, `UserEmailChangedEvent` automatically updates matching `booking.useremail` and `patients.useremail` records.
+1. **Direct Registration & Profile Updates:**
+   - Patient registration creates an active account and issues JWT access/refresh tokens immediately without an email OTP step.
+   - Updating a patient's email on `/profile` saves directly and dispatches `UserEmailChangedEvent` to keep matching `booking.useremail` and `patients.useremail` records synchronized.
 3. **Hybrid Cloud/Local Media Resolution (`MediaUrl`):**
    - When `CLOUDINARY_*` credentials are configured, uploads go directly to `das/doctors`, `das/hospitals`, and `das/users` on Cloudinary and store full `https://res.cloudinary.com/...` URLs.
    - `MediaUrl::resolve()` transparently renders both Cloudinary HTTPS URLs and local `/DAS/uploads/*` filenames across all controllers, PHP views, and AJAX upload previews.
@@ -69,25 +66,16 @@ All HTTP traffic enters `public/index.php` via `public/.htaccess` (`RewriteBase 
 ### Identity & Profile
 | Path | Handler | Purpose |
 | :--- | :--- | :--- |
-| `/DAS/login` | `StaticIdentityPageController::signIn` | Unified Sign-In / Sign-Up page |
-| `/DAS/verify` | `StaticIdentityPageController::verify` | Registration & password-reset OTP verification page |
-| `/DAS/forget-password` | `StaticIdentityPageController::forgetPassword` | Password reset request page |
-| `/DAS/reset-password` | `StaticIdentityPageController::resetPassword` | New password submission page (guarded by Redis verified token) |
-| `/DAS/profile` | `ProfilePageController` | Patient profile page & verified email-change modal |
-| `/DAS/add_admin` | `StaticIdentityPageController::addAdmin` | System Admin form to create admin accounts |
-| `/DAS/api/auth/register` | `RegisterPatientController` | Register patient & issue Redis OTP |
-| `/DAS/api/auth/login` | `LoginController` | Authenticate patient, doctor, hospital admin, or system admin |
-| `/DAS/api/auth/logout` | `LogoutController` | Destroy session |
-| `/DAS/api/auth/verify-otp` | `VerifyOtpController` | Verify registration or password-reset OTP |
-| `/DAS/api/auth/resend-otp` | `ResendOtpController` | Re-issue registration OTP |
-| `/DAS/api/auth/request-password-reset` | `RequestPasswordResetController` | Issue password-reset OTP |
-| `/DAS/api/auth/reset-password` | `ResetPasswordController` | Update password using verified Redis reset grant |
-| `/DAS/api/profile/info` | `GetUserInfoController` | Fetch logged-in patient profile JSON |
-| `/DAS/api/profile/send-email-otp` | `RequestEmailChangeOtpController` | Send OTP to candidate new email address |
-| `/DAS/api/profile/verify-email-otp` | `VerifyEmailChangeOtpController` | Verify candidate new email OTP |
-| `/DAS/api/profile/update` | `UpdateProfileController` | Save profile changes (enforces verified email) |
-| `/DAS/api/profile/upload-image` | `UploadProfileImageController` | Upload patient avatar (`das/users` or local) |
-| `/DAS/api/admin/create` | `CreateAdminController` | Create hospital or system admin |
+| `/login` | `AuthPage` | Unified Sign-In / Sign-Up page |
+| `/forgot-password`, `/reset-password` | `ResetPasswordPage` | Direct password reset page |
+| `/profile` | `ProfilePage` | Patient profile page |
+| `/api/auth/register` | `RegisterPatientController` | Register patient & issue JWT tokens |
+| `/api/auth/login` | `LoginController` | Authenticate patient, doctor, hospital admin, or system admin |
+| `/api/auth/logout` | `LogoutController` | Revoke refresh token & clear cookie |
+| `/api/auth/reset-password` | `ResetPasswordController` | Update account password directly |
+| `/api/profile` (`GET` / `PUT`) | `GetUserInfoController` / `UpdateProfileController` | Fetch or update patient profile |
+| `/api/profile/avatar` | `UploadProfileImageController` | Upload patient avatar (`das/users` or local) |
+| `/api/admin/users` | `CreateAdminController` | Create hospital or system admin |
 
 ### Directory (Hospitals, Doctors & Schedules)
 | Path | Handler | Purpose |

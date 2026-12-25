@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Camera, MailCheck, Calendar, ShieldCheck } from 'lucide-react';
+import { Camera, Calendar, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '../lib/apiClient';
 import { useAuth } from '../features/auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -33,30 +33,15 @@ export function ProfilePage() {
 
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [originalEmail, setOriginalEmail] = useState('');
-  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-
-  // Email OTP modal state
-  const [otpModalOpen, setOtpModalOpen] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [otpSending, setOtpSending] = useState(false);
-  const [otpVerifying, setOtpVerifying] = useState(false);
 
   useEffect(() => {
     if (data?.data) {
       setUsername(data.data.username);
       setEmail(data.data.email);
-      setOriginalEmail(data.data.email);
     }
   }, [data]);
-
-  const emailChanged = email.trim().toLowerCase() !== originalEmail.trim().toLowerCase();
-  const isNewEmailVerified =
-    !emailChanged ||
-    (verifiedEmail !== null && verifiedEmail.toLowerCase() === email.trim().toLowerCase());
 
   const handleAvatarChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -82,50 +67,8 @@ export function ProfilePage() {
     }
   };
 
-  const handleSendEmailOtp = async () => {
-    setOtpSending(true);
-    try {
-      const res = await apiFetch<{ status: string; message: string }>('/api/profile/email-otp', {
-        method: 'POST',
-        body: { email: email.trim() },
-      });
-      setOtpSent(true);
-      notify(res.message || 'Verification code sent to your new email.', 'success');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Failed to send verification code.', 'error');
-    } finally {
-      setOtpSending(false);
-    }
-  };
-
-  const handleVerifyEmailOtp = async () => {
-    setOtpVerifying(true);
-    try {
-      const res = await apiFetch<{ status: string; message: string }>(
-        '/api/profile/verify-email-otp',
-        {
-          method: 'POST',
-          body: { email: email.trim(), otp: otpCode.trim() },
-        }
-      );
-      setVerifiedEmail(email.trim());
-      setOtpModalOpen(false);
-      setOtpCode('');
-      notify(res.message || 'Email verified!', 'success');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Invalid verification code.', 'error');
-    } finally {
-      setOtpVerifying(false);
-    }
-  };
-
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isNewEmailVerified) {
-      setOtpModalOpen(true);
-      return;
-    }
-
     setSaving(true);
     try {
       const res = await apiFetch<{
@@ -143,8 +86,6 @@ export function ProfilePage() {
           res.accessToken
         );
       }
-      setOriginalEmail(email.trim());
-      setVerifiedEmail(null);
       notify(res.message || 'Profile updated successfully!', 'success');
       await refetch();
     } catch (err) {
@@ -221,22 +162,7 @@ export function ProfilePage() {
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700">{t('auth_email')}</label>
-              {emailChanged && !isNewEmailVerified && (
-                <button
-                  type="button"
-                  onClick={() => setOtpModalOpen(true)}
-                  className="text-xs font-semibold text-amber-700 hover:underline inline-flex items-center gap-1"
-                >
-                  <MailCheck className="w-3.5 h-3.5" />
-                  Verify new email required
-                </button>
-              )}
-              {emailChanged && isNewEmailVerified && (
-                <span className="text-xs font-semibold text-emerald-600">New email verified</span>
-              )}
-            </div>
+            <label className="text-xs font-semibold text-slate-700">{t('auth_email')}</label>
             <input
               type="email"
               required
@@ -253,66 +179,6 @@ export function ProfilePage() {
           </div>
         </form>
       </div>
-
-      {otpModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="das-card max-w-md w-full p-6 space-y-4 shadow-clinical-lg">
-            <h3 className="text-lg font-bold text-slate-900">Verify New Email Address</h3>
-            <p className="text-xs text-slate-600">
-              We need to confirm ownership of <strong>{email}</strong> before updating your profile.
-            </p>
-
-            {!otpSent ? (
-              <button
-                type="button"
-                onClick={handleSendEmailOtp}
-                disabled={otpSending}
-                className="das-btn-primary w-full"
-              >
-                {otpSending ? 'Sending OTP...' : 'Send 6-Digit OTP to New Email'}
-              </button>
-            ) : (
-              <div className="space-y-3">
-                <input
-                  type="text"
-                  maxLength={6}
-                  inputMode="numeric"
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Enter 6-digit OTP"
-                  className="das-input text-center tracking-[0.3em] font-bold"
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSendEmailOtp}
-                    disabled={otpSending}
-                    className="das-btn-outline flex-1 text-xs"
-                  >
-                    Resend
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleVerifyEmailOtp}
-                    disabled={otpVerifying || otpCode.length < 6}
-                    className="das-btn-primary flex-1 text-xs"
-                  >
-                    {otpVerifying ? 'Verifying...' : 'Verify OTP'}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setOtpModalOpen(false)}
-              className="das-btn-outline w-full text-xs"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
